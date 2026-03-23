@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker Grundlagen — Gwent</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Fira+Code:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+  :root{
+    --gold:#c9a84c;
+    --gold-dim:#8a6d2b;
+    --gold-bright:#e8d48b;
+    --bg-deep:#0a0c10;
+    --bg-card:#12151c;
+    --bg-stage:#0e1118;
+    --border:#1e2330;
+    --text:#c8ccd4;
+    --text-dim:#6b7280;
+    --red:#ef4444;
+
+    --accent-docker:#2496ed;
+    --accent-docker-dim:#0e3d6b;
+    --accent-vm:#f97316;
+    --accent-vm-dim:#6b3410;
+    --accent-image:#8b5cf6;
+    --accent-image-dim:#3b1f6e;
+    --accent-container:#10b981;
+    --accent-container-dim:#0a4a33;
+    --accent-layer:#f59e0b;
+    --accent-layer-dim:#5c3d0a;
+    --accent-engine:#ef4444;
+    --accent-engine-dim:#6b1616;
+    --accent-registry:#ec4899;
+    --accent-registry-dim:#6b1a45;
+  }
+
+  html{font-size:15px}
+
+  body{
+    background:var(--bg-deep);
+    color:var(--text);
+    font-family:'Crimson Pro',Georgia,serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    background-repeat:repeat;
+  }
+
+  .page{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:3rem 2rem 5rem}
+
+  /* ── Header ── */
+  header{text-align:center;margin-bottom:3rem}
+  header h1{
+    font-family:'Cinzel',serif;font-weight:900;font-size:2.4rem;
+    color:var(--gold);letter-spacing:.12em;text-transform:uppercase;
+    text-shadow:0 0 30px rgba(201,168,76,.25);
+    margin-bottom:.4rem;
+  }
+  header .subtitle{
+    font-family:'Fira Code',monospace;font-size:.78rem;
+    color:var(--text-dim);letter-spacing:.06em;
+  }
+
+  /* ── Divider (now clickable summary) ── */
+  details{margin-bottom:.5rem}
+  details summary{
+    display:flex;align-items:center;gap:1rem;margin:2.5rem 0 0;
+    cursor:pointer;list-style:none;user-select:none;
+    padding:.4rem 0;border-radius:6px;
+    transition:opacity .2s;
+  }
+  details summary::-webkit-details-marker{display:none}
+  details summary::before,details summary::after{
+    content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  }
+  details summary span{
+    font-family:'Cinzel',serif;font-weight:700;font-size:.85rem;
+    color:var(--gold);letter-spacing:.18em;text-transform:uppercase;
+    white-space:nowrap;
+    display:flex;align-items:center;gap:.5rem;
+  }
+  details summary span::after{
+    content:'\25BC';font-size:.55rem;color:var(--gold-dim);
+    transition:transform .3s ease;
+    display:inline-block;
+  }
+  details[open] summary span::after{
+    transform:rotate(180deg);
+  }
+  details summary:hover{opacity:.8}
+  details summary:hover span{color:var(--gold-bright)}
+
+  /* Section content animation */
+  details .section-content{
+    overflow:visible;
+    animation:sectionOpen .4s ease both;
+  }
+  @keyframes sectionOpen{
+    from{opacity:0;max-height:0;margin-top:0}
+    to{opacity:1;max-height:2000px;margin-top:1.5rem}
+  }
+
+  /* Expand/Collapse controls */
+  .expand-controls{
+    display:flex;justify-content:center;gap:1rem;margin-bottom:1rem;
+  }
+  .expand-btn{
+    font-family:'Fira Code',monospace;font-size:.7rem;
+    color:var(--text-dim);background:var(--bg-card);
+    border:1px solid var(--border);border-radius:4px;
+    padding:.3rem .8rem;cursor:pointer;
+    transition:border-color .2s, color .2s;
+  }
+  .expand-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+
+  /* Legacy .divider class kept for non-collapsible use */
+  .divider{
+    display:flex;align-items:center;gap:1rem;margin:2.5rem 0;
+  }
+  .divider::before,.divider::after{
+    content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  }
+  .divider span{
+    font-family:'Cinzel',serif;font-weight:700;font-size:.85rem;
+    color:var(--gold);letter-spacing:.18em;text-transform:uppercase;
+    white-space:nowrap;
+  }
+
+  /* ── Intro ── */
+  .intro{
+    text-align:center;max-width:760px;margin:0 auto 2rem;
+    font-size:1.05rem;line-height:1.7;color:var(--text-dim);
+  }
+  .intro strong{color:var(--text);font-weight:600}
+
+  /* ── Concept cards ── */
+  .concepts{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1.5rem;
+    margin-bottom:1rem;
+  }
+
+  .concept{
+    position:relative;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg-stage);
+    padding:2rem 1.4rem 1.4rem;
+    transition:border-color .3s, transform .2s;
+  }
+  .concept:hover{border-color:var(--gold-dim);transform:translateY(-2px)}
+
+  .concept-badge{
+    position:absolute;top:-13px;left:1.2rem;
+    font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;
+    letter-spacing:.18em;text-transform:uppercase;
+    padding:.25rem .9rem;border-radius:4px;
+  }
+
+  .concept--dockerfile .concept-badge{background:var(--accent-docker-dim);color:var(--accent-docker);border:1px solid rgba(36,150,237,.3)}
+  .concept--image .concept-badge{background:var(--accent-image-dim);color:var(--accent-image);border:1px solid rgba(139,92,246,.3)}
+  .concept--container .concept-badge{background:var(--accent-container-dim);color:var(--accent-container);border:1px solid rgba(16,185,129,.3)}
+
+  .concept-icon{
+    font-size:2.6rem;text-align:center;margin:.4rem 0 .8rem;line-height:1;
+  }
+  .concept--dockerfile .concept-icon{color:var(--accent-docker)}
+  .concept--image .concept-icon{color:var(--accent-image)}
+  .concept--container .concept-icon{color:var(--accent-container)}
+
+  .concept-title{
+    font-family:'Cinzel',serif;font-weight:700;font-size:1rem;
+    color:var(--gold);text-align:center;margin-bottom:.6rem;
+    letter-spacing:.06em;
+  }
+  .concept-analogy{
+    font-family:'Fira Code',monospace;font-size:.72rem;
+    text-align:center;color:var(--text-dim);
+    background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.1);
+    border-radius:4px;padding:.3rem .6rem;margin-bottom:.8rem;
+  }
+  .concept-desc{
+    font-size:.88rem;line-height:1.55;color:var(--text-dim);
+  }
+  .concept-desc strong{color:var(--text);font-weight:600}
+
+  /* ── Flow arrows ── */
+  .flow-row{
+    display:flex;align-items:center;justify-content:center;
+    gap:.8rem;margin:1.2rem 0 2rem;
+  }
+  .flow-node{
+    font-family:'Fira Code',monospace;font-size:.78rem;
+    padding:.5rem 1.1rem;border-radius:6px;
+    border:1px solid var(--border);background:var(--bg-card);
+  }
+  .flow-node--df{color:var(--accent-docker);border-color:rgba(36,150,237,.3)}
+  .flow-node--img{color:var(--accent-image);border-color:rgba(139,92,246,.3)}
+  .flow-node--ctr{color:var(--accent-container);border-color:rgba(16,185,129,.3)}
+  .flow-node--reg{color:var(--accent-registry);border-color:rgba(236,72,153,.3)}
+
+  .flow-arrow{
+    display:flex;flex-direction:column;align-items:center;gap:.1rem;
+    color:var(--text-dim);
+  }
+  .flow-arrow .arr{font-size:1.3rem;line-height:1}
+  .flow-arrow .lbl{font-family:'Fira Code',monospace;font-size:.58rem;color:var(--text-dim)}
+
+  /* ── Comparison: VM vs Container ── */
+  .compare{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    gap:1.5rem;
+    align-items:start;
+    margin-bottom:1rem;
+  }
+
+  .compare-box{
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg-stage);
+    padding:1.6rem 1.4rem 1.2rem;
+    position:relative;
+  }
+  .compare-box:hover{border-color:var(--gold-dim)}
+
+  .compare-badge{
+    position:absolute;top:-13px;left:1.2rem;
+    font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;
+    letter-spacing:.18em;text-transform:uppercase;
+    padding:.25rem .9rem;border-radius:4px;
+  }
+  .compare--vm .compare-badge{background:var(--accent-vm-dim);color:var(--accent-vm);border:1px solid rgba(249,115,22,.3)}
+  .compare--docker .compare-badge{background:var(--accent-docker-dim);color:var(--accent-docker);border:1px solid rgba(36,150,237,.3)}
+
+  .compare-title{
+    font-family:'Cinzel',serif;font-weight:700;font-size:.95rem;
+    color:var(--gold);margin-bottom:.8rem;text-align:center;
+    letter-spacing:.06em;
+  }
+
+  /* Stack visualization */
+  .stack{display:flex;flex-direction:column;gap:0;margin-bottom:.8rem}
+
+  .stack-layer{
+    font-family:'Fira Code',monospace;font-size:.72rem;
+    text-align:center;padding:.5rem .4rem;
+    border:1px solid;position:relative;
+    line-height:1.3;
+  }
+  .stack-layer:first-child{border-radius:6px 6px 0 0}
+  .stack-layer:last-child{border-radius:0 0 6px 6px}
+  .stack-layer+.stack-layer{border-top:none}
+
+  .stack-layer--app{
+    color:var(--accent-container);
+    background:rgba(16,185,129,.06);
+    border-color:rgba(16,185,129,.25);
+  }
+  .stack-layer--bins{
+    color:var(--accent-image);
+    background:rgba(139,92,246,.06);
+    border-color:rgba(139,92,246,.25);
+  }
+  .stack-layer--guest-os{
+    color:var(--accent-vm);
+    background:rgba(249,115,22,.06);
+    border-color:rgba(249,115,22,.25);
+  }
+  .stack-layer--hypervisor{
+    color:var(--accent-engine);
+    background:rgba(239,68,68,.06);
+    border-color:rgba(239,68,68,.25);
+  }
+  .stack-layer--docker-engine{
+    color:var(--accent-docker);
+    background:rgba(36,150,237,.06);
+    border-color:rgba(36,150,237,.25);
+  }
+  .stack-layer--host-os{
+    color:var(--accent-layer);
+    background:rgba(245,158,11,.06);
+    border-color:rgba(245,158,11,.25);
+  }
+  .stack-layer--hardware{
+    color:var(--text-dim);
+    background:rgba(107,114,128,.06);
+    border-color:rgba(107,114,128,.25);
+  }
+
+  .stack-multi{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;
+  }
+  .stack-multi .stack-layer{border-radius:0}
+  .stack-multi .stack-layer:first-child{border-radius:6px 0 0 0}
+  .stack-multi .stack-layer:last-child{border-radius:0 6px 0 0}
+  .stack-multi .stack-layer+.stack-layer{border-left:none;border-top:1px solid}
+
+  /* VM Silos — jede VM als isolierte Einheit */
+  .vm-silos{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;
+    margin-bottom:.2rem;
+  }
+  .vm-silo{
+    border:2px dashed rgba(249,115,22,.4);
+    border-radius:8px;
+    padding:.35rem .25rem .25rem;
+    position:relative;
+    background:rgba(249,115,22,.03);
+  }
+  .vm-silo .stack-layer{border-radius:0}
+  .vm-silo .stack-layer:first-child{border-radius:4px 4px 0 0}
+  .vm-silo .stack-layer:last-child{border-radius:0 0 4px 4px}
+  .vm-silo .stack-layer+.stack-layer{border-top:none}
+  .vm-silo-label{
+    font-family:'Fira Code',monospace;font-size:.55rem;
+    color:var(--accent-vm);opacity:.7;
+    text-align:center;margin-bottom:.2rem;
+    letter-spacing:.08em;text-transform:uppercase;
+  }
+
+  /* Container Prozesse — keine Silos, nur leichte Trennung */
+  .container-procs{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:.3rem;
+    margin-bottom:.2rem;
+  }
+  .container-proc .stack-layer{border-radius:0}
+  .container-proc .stack-layer:first-child{border-radius:4px 4px 0 0}
+  .container-proc .stack-layer:last-child{border-radius:0 0 4px 4px}
+  .container-proc .stack-layer+.stack-layer{border-top:none}
+
+  /* Annotations */
+  .stack-annotation{
+    font-family:'Fira Code',monospace;font-size:.62rem;
+    text-align:center;padding:.35rem .4rem;
+    margin:.15rem 0;border-radius:4px;
+    letter-spacing:.02em;
+  }
+  .stack-annotation--vm{
+    color:var(--accent-vm);
+    background:rgba(249,115,22,.08);
+    border:1px dashed rgba(249,115,22,.25);
+  }
+  .stack-annotation--docker{
+    color:var(--accent-docker);
+    background:rgba(36,150,237,.08);
+    border:1px dashed rgba(36,150,237,.25);
+  }
+
+  /* Windows/Mac hybrid mini-stack */
+  .windows-hybrid-stack{
+    display:flex;flex-direction:column;gap:0;
+    margin-top:.7rem;max-width:22rem;margin-left:auto;margin-right:auto;
+  }
+  .wh-layer{
+    font-family:'Fira Code',monospace;font-size:.68rem;
+    text-align:center;padding:.4rem .5rem;
+    border:1px solid;line-height:1.3;
+  }
+  .wh-layer+.wh-layer{border-top:none}
+  .wh-layer:first-child{border-radius:6px 6px 0 0}
+  .wh-layer--windows{
+    color:var(--accent-docker);
+    background:rgba(36,150,237,.06);
+    border-color:rgba(36,150,237,.25);
+  }
+  .wh-layer--wsl{
+    color:var(--accent-vm);
+    background:rgba(249,115,22,.08);
+    border-color:rgba(249,115,22,.25);
+  }
+  .wh-tag{
+    font-size:.58rem;opacity:.7;
+  }
+  .wh-layer--kernel{
+    color:var(--accent-layer);
+    background:rgba(245,158,11,.08);
+    border-color:rgba(245,158,11,.25);
+    border-bottom:none;
+  }
+  .wh-containers{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;
+  }
+  .wh-container{
+    font-family:'Fira Code',monospace;font-size:.62rem;
+    text-align:center;padding:.35rem .3rem;
+    color:var(--accent-container);
+    background:rgba(16,185,129,.08);
+    border:1px solid rgba(16,185,129,.25);
+  }
+  .wh-container:first-child{border-radius:0 0 0 6px}
+  .wh-container:last-child{border-radius:0 0 6px 0}
+  .wh-container+.wh-container{border-left:none}
+
+  /* Shared kernel highlight */
+  .stack-layer--shared{
+    border-width:2px !important;
+    border-style:solid !important;
+    border-color:rgba(36,150,237,.5) !important;
+    background:rgba(36,150,237,.1) !important;
+    box-shadow:0 0 8px rgba(36,150,237,.15);
+  }
+
+  .compare-vs{
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Cinzel',serif;font-weight:900;font-size:1.4rem;
+    color:var(--gold-dim);letter-spacing:.1em;
+    padding-top:4rem;
+  }
+
+  .compare-stats{
+    display:grid;grid-template-columns:1fr 1fr;gap:.4rem;
+    margin-top:.4rem;
+  }
+  .stat{
+    font-family:'Fira Code',monospace;font-size:.68rem;
+    padding:.3rem .5rem;border-radius:4px;
+    background:var(--bg-card);border:1px solid var(--border);
+    text-align:center;
+  }
+  .stat-label{color:var(--text-dim);display:block;font-size:.6rem;margin-bottom:.1rem}
+  .stat-value--good{color:var(--accent-container)}
+  .stat-value--bad{color:var(--accent-vm)}
+
+  /* ── Layer system ── */
+  .layers-demo{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:2rem;
+    align-items:start;
+  }
+
+  .layer-stack{
+    display:flex;flex-direction:column;gap:0;
+  }
+  .layer-item{
+    display:grid;grid-template-columns:2.6rem 1fr;
+    gap:0;
+    font-family:'Fira Code',monospace;font-size:.72rem;
+    border:1px solid rgba(245,158,11,.2);
+    background:rgba(245,158,11,.03);
+    padding:.55rem .8rem;
+    position:relative;
+  }
+  .layer-item:first-child{border-radius:6px 6px 0 0}
+  .layer-item:last-child{border-radius:0 0 6px 6px}
+  .layer-item+.layer-item{border-top:none}
+
+  .layer-item--rw{
+    border-color:rgba(16,185,129,.3);
+    background:rgba(16,185,129,.06);
+  }
+
+  .layer-size{
+    color:var(--accent-layer);
+    font-size:.65rem;
+    flex-shrink:0;
+  }
+  .layer-item--rw .layer-size{color:var(--accent-container)}
+
+  .layer-cmd{color:var(--text-dim);font-size:.68rem}
+  .layer-cmd strong{color:var(--text);font-weight:600}
+
+  .layer-explain{
+    font-size:.88rem;line-height:1.65;color:var(--text-dim);
+  }
+  .layer-explain strong{color:var(--text);font-weight:600}
+  .layer-explain code{
+    font-family:'Fira Code',monospace;font-size:.75rem;
+    color:var(--gold-bright);background:rgba(201,168,76,.08);
+    padding:.05rem .3rem;border-radius:2px;
+  }
+
+  .layer-tag{
+    display:inline-flex;align-items:center;gap:.3rem;
+    font-family:'Fira Code',monospace;font-size:.6rem;
+    padding:.1rem .45rem;border-radius:3px;
+    margin-top:.5rem;
+  }
+  .layer-tag--ro{
+    color:var(--accent-layer);
+    background:rgba(245,158,11,.08);
+    border:1px solid rgba(245,158,11,.2);
+  }
+  .layer-tag--rw{
+    color:var(--accent-container);
+    background:rgba(16,185,129,.08);
+    border:1px solid rgba(16,185,129,.2);
+  }
+  .layer-tag::before{content:'';width:6px;height:6px;border-radius:50%}
+  .layer-tag--ro::before{background:var(--accent-layer)}
+  .layer-tag--rw::before{background:var(--accent-container)}
+
+  /* ── Engine architecture ── */
+  .engine-diagram{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1.5rem;
+  }
+
+  .engine-section{
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg-stage);
+    padding:1.5rem 1.3rem 1.2rem;
+    position:relative;
+  }
+  .engine-section:hover{border-color:var(--gold-dim)}
+
+  .engine-badge{
+    position:absolute;top:-13px;left:1.2rem;
+    font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;
+    letter-spacing:.18em;text-transform:uppercase;
+    padding:.25rem .9rem;border-radius:4px;
+    background:var(--accent-engine-dim);color:var(--accent-engine);
+    border:1px solid rgba(239,68,68,.3);
+  }
+
+  .engine-component{
+    display:flex;align-items:flex-start;gap:.8rem;
+    margin-bottom:1rem;padding-bottom:1rem;
+    border-bottom:1px solid rgba(30,35,48,.6);
+  }
+  .engine-component:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+
+  .engine-icon{
+    font-size:1.5rem;flex-shrink:0;margin-top:.1rem;
+  }
+  .engine-info{flex:1}
+  .engine-name{
+    font-family:'Fira Code',monospace;font-size:.8rem;
+    color:var(--gold-bright);margin-bottom:.25rem;
+  }
+  .engine-desc{font-size:.85rem;line-height:1.5;color:var(--text-dim)}
+  .engine-desc strong{color:var(--text);font-weight:600}
+
+  /* ── Lifecycle ── */
+  .lifecycle{
+    display:flex;align-items:flex-start;justify-content:center;
+    gap:.6rem;flex-wrap:wrap;
+    padding:1rem 0;
+  }
+
+  .lc-state{
+    text-align:center;
+    min-width:100px;
+  }
+  .lc-box{
+    font-family:'Fira Code',monospace;font-size:.75rem;
+    padding:.6rem .8rem;border-radius:8px;
+    border:1px solid var(--border);background:var(--bg-card);
+    margin-bottom:.3rem;
+    transition:border-color .2s, transform .2s;
+  }
+  .lc-box:hover{transform:translateY(-2px)}
+  .lc-state--created .lc-box{color:var(--accent-image);border-color:rgba(139,92,246,.3)}
+  .lc-state--running .lc-box{color:var(--accent-container);border-color:rgba(16,185,129,.3)}
+  .lc-state--paused .lc-box{color:var(--accent-layer);border-color:rgba(245,158,11,.3)}
+  .lc-state--stopped .lc-box{color:var(--accent-vm);border-color:rgba(249,115,22,.3)}
+  .lc-state--removed .lc-box{color:var(--accent-engine);border-color:rgba(239,68,68,.3)}
+
+  .lc-cmd{
+    font-family:'Fira Code',monospace;font-size:.58rem;
+    color:var(--text-dim);
+  }
+
+  .lc-arrow{
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:.1rem;
+    color:var(--text-dim);padding-top:.3rem;
+  }
+  .lc-arrow .arr{font-size:1.1rem;line-height:1}
+  .lc-arrow .lbl{font-family:'Fira Code',monospace;font-size:.55rem}
+
+  /* ── Commands quick-ref ── */
+  .cmd-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1rem;
+  }
+
+  .cmd-group{
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--bg-card);
+    padding:1rem 1.1rem;
+    transition:border-color .2s;
+  }
+  .cmd-group:hover{border-color:var(--gold-dim)}
+
+  .cmd-group-title{
+    font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;
+    color:var(--gold);letter-spacing:.12em;text-transform:uppercase;
+    margin-bottom:.7rem;
+    padding-bottom:.4rem;
+    border-bottom:1px solid var(--border);
+  }
+
+  .cmd-entry{margin-bottom:.6rem}
+  .cmd-entry:last-child{margin-bottom:0}
+  .cmd-code{
+    font-family:'Fira Code',monospace;font-size:.72rem;
+    color:var(--gold-bright);
+    background:rgba(201,168,76,.06);
+    border:1px solid rgba(201,168,76,.1);
+    border-radius:3px;
+    padding:.15rem .4rem;
+    display:inline-block;
+    margin-bottom:.15rem;
+  }
+  .cmd-desc{font-size:.78rem;color:var(--text-dim)}
+
+  /* ── Info box ── */
+  .info-box{
+    border:1px solid var(--accent-docker-dim);
+    border-radius:10px;
+    padding:1.2rem 1.5rem;
+    background:rgba(36,150,237,.03);
+    margin-top:1.5rem;
+    display:flex;gap:1rem;align-items:flex-start;
+  }
+  .info-box--highlight{
+    border-color:var(--gold-dim);
+    background:linear-gradient(135deg,rgba(201,168,76,.06),rgba(201,168,76,.02));
+    padding:1.6rem 1.8rem;
+    box-shadow:0 0 30px rgba(201,168,76,.06);
+  }
+  .info-box-icon{font-size:1.4rem;flex-shrink:0;margin-top:.1rem}
+  .info-box-text{font-size:.88rem;line-height:1.6;color:var(--text-dim)}
+  .info-box-text strong{color:var(--text);font-weight:600}
+  .info-box-text code{
+    font-family:'Fira Code',monospace;font-size:.75rem;
+    color:var(--accent-docker);background:rgba(36,150,237,.08);
+    padding:.05rem .3rem;border-radius:2px;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeSlideIn{
+    from{opacity:0;transform:translateY(12px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  .concept,.compare-box,.compare-vs,.engine-section,
+  .layers-demo,.lifecycle,.cmd-group,.info-box{
+    animation:fadeSlideIn .5s ease both;
+  }
+  .concept:nth-child(1){animation-delay:.1s}
+  .concept:nth-child(2){animation-delay:.2s}
+  .concept:nth-child(3){animation-delay:.3s}
+  .compare--vm{animation-delay:.1s}
+  .compare-vs{animation-delay:.2s}
+  .compare--docker{animation-delay:.3s}
+
+  /* ── Responsive ── */
+  @media(max-width:800px){
+    .concepts{grid-template-columns:1fr}
+    .compare{grid-template-columns:1fr;gap:1rem}
+    .compare-vs{padding-top:0;font-size:1rem}
+    .layers-demo{grid-template-columns:1fr}
+    .engine-diagram{grid-template-columns:1fr}
+    .cmd-grid{grid-template-columns:1fr}
+    .lifecycle{gap:.3rem}
+    .lc-state{min-width:70px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Docker Grundlagen</h1>
+    <p class="subtitle">Container-Virtualisierung &mdash; Konzepte, Architektur, Praxis</p>
+  </header>
+
+  <!-- ════════════ INTRO ════════════ -->
+  <p class="intro">
+    Docker ist eine Plattform, die Anwendungen in <strong>Containern</strong> isoliert &mdash;
+    leichtgewichtige, portable Prozesse, die alles mitbringen, was die Anwendung braucht.
+    Kein &bdquo;bei mir funktioniert&rsquo;s&ldquo; mehr.
+    Docker l&ouml;st das <strong>Dependency-Problem</strong> (gleiche Runtime, gleiche Libraries) &mdash;
+    nicht das Plattform-Problem. Der Container teilt sich den Kernel des Hosts, er emuliert kein anderes Betriebssystem.
+  </p>
+
+  <!-- ════════════ EXPAND/COLLAPSE ════════════ -->
+  <div class="expand-controls">
+    <button class="expand-btn" onclick="toggleAll(true)">Alle aufklappen</button>
+    <button class="expand-btn" onclick="toggleAll(false)">Alle zuklappen</button>
+  </div>
+
+  <!-- ════════════ 3 CORE CONCEPTS ════════════ -->
+  <details open>
+  <summary><span>Drei Kernbegriffe</span></summary>
+  <div class="section-content">
+
+  <div class="concepts">
+
+    <div class="concept concept--dockerfile">
+      <div class="concept-badge">Dockerfile</div>
+      <div class="concept-icon">&#x1f4dc;</div>
+      <div class="concept-title">Bauanleitung</div>
+      <div class="concept-analogy">&#x2248; Bauplan f&uuml;r eine Maschine</div>
+      <div class="concept-desc">
+        Ein <strong>Build-Script</strong> &mdash; Sequenz von Dateisystem-Operationen, die Layer f&uuml;r Layer ein Image erzeugen.
+        Definiert Base-Image, Abh&auml;ngigkeiten, Quellcode-Kopie und Start-Befehl.
+      </div>
+    </div>
+
+    <div class="concept concept--image">
+      <div class="concept-badge">Image</div>
+      <div class="concept-icon">&#x1f4e6;</div>
+      <div class="concept-title">Fertiges Paket</div>
+      <div class="concept-analogy">&#x2248; Fertige Maschine als Vorlage</div>
+      <div class="concept-desc">
+        <strong>Read-only</strong> Dateisystem aus gestapelten Layers + Metadaten (Entrypoint, Env-Vars, Ports).
+        Unver&auml;nderlich, versionierbar, teilbar &uuml;ber Registries.
+      </div>
+    </div>
+
+    <div class="concept concept--container">
+      <div class="concept-badge">Container</div>
+      <div class="concept-icon">&#x1f4e4;</div>
+      <div class="concept-title">Laufende Instanz</div>
+      <div class="concept-analogy">&#x2248; Laufende Kopie &mdash; beliebig viele</div>
+      <div class="concept-desc">
+        <strong>Isolierter Prozess</strong> auf dem Host-Kernel. Eigenes Dateisystem (Image-Layers + beschreibbarer Top-Layer),
+        eigener Netzwerk-Namespace, eigene PID-Hierarchie. Kein eigener Kernel.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="flow-row">
+    <div class="flow-node flow-node--df">Dockerfile</div>
+    <div class="flow-arrow">
+      <div class="lbl">docker build</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="flow-node flow-node--img">Image</div>
+    <div class="flow-arrow">
+      <div class="lbl">docker run</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="flow-node flow-node--ctr">Container</div>
+  </div>
+
+  <div class="flow-row" style="margin-top:-.5rem">
+    <div class="flow-node flow-node--img">Image</div>
+    <div class="flow-arrow">
+      <div class="lbl">docker push</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="flow-node flow-node--reg">Registry</div>
+    <div class="flow-arrow">
+      <div class="lbl">docker pull</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="flow-node flow-node--img">Image</div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ VM vs CONTAINER ════════════ -->
+  <details>
+  <summary><span>VM vs Container</span></summary>
+  <div class="section-content">
+
+  <div class="compare">
+
+    <div class="compare-box compare--vm">
+      <div class="compare-badge">Virtuelle Maschine</div>
+      <div class="compare-title">Schwere Isolation</div>
+
+      <div class="stack">
+        <div class="vm-silos">
+          <div class="vm-silo">
+            <div class="vm-silo-label">VM 1</div>
+            <div class="stack-layer stack-layer--app">App A</div>
+            <div class="stack-layer stack-layer--bins">Bins/Libs</div>
+            <div class="stack-layer stack-layer--guest-os">Guest OS</div>
+          </div>
+          <div class="vm-silo">
+            <div class="vm-silo-label">VM 2</div>
+            <div class="stack-layer stack-layer--app">App B</div>
+            <div class="stack-layer stack-layer--bins">Bins/Libs</div>
+            <div class="stack-layer stack-layer--guest-os">Guest OS</div>
+          </div>
+          <div class="vm-silo">
+            <div class="vm-silo-label">VM 3</div>
+            <div class="stack-layer stack-layer--app">App C</div>
+            <div class="stack-layer stack-layer--bins">Bins/Libs</div>
+            <div class="stack-layer stack-layer--guest-os">Guest OS</div>
+          </div>
+        </div>
+        <div class="stack-annotation stack-annotation--vm">&#8593; Jede VM = eigenes OS + eigener Kernel</div>
+        <div class="stack-layer stack-layer--hypervisor">Hypervisor (z.B. Hyper-V, VMware)</div>
+        <div class="stack-layer stack-layer--host-os">Host-Betriebssystem</div>
+        <div class="stack-layer stack-layer--hardware">Hardware</div>
+      </div>
+
+      <div class="compare-stats">
+        <div class="stat"><span class="stat-label">Startup</span><span class="stat-value--bad">Minuten</span></div>
+        <div class="stat"><span class="stat-label">Gr&ouml;&szlig;e</span><span class="stat-value--bad">GBs</span></div>
+        <div class="stat"><span class="stat-label">Isolation</span><span class="stat-value--good">Komplett</span></div>
+        <div class="stat"><span class="stat-label">Kernel</span><span class="stat-value--bad">Eigener</span></div>
+      </div>
+    </div>
+
+    <div class="compare-vs">VS</div>
+
+    <div class="compare-box compare--docker">
+      <div class="compare-badge">Container</div>
+      <div class="compare-title">Leichte Isolation</div>
+
+      <div class="stack">
+        <div class="container-procs">
+          <div class="container-proc">
+            <div class="stack-layer stack-layer--app">App A</div>
+            <div class="stack-layer stack-layer--bins">Bins/Libs</div>
+          </div>
+          <div class="container-proc">
+            <div class="stack-layer stack-layer--app">App B</div>
+            <div class="stack-layer stack-layer--bins">Bins/Libs</div>
+          </div>
+          <div class="container-proc">
+            <div class="stack-layer stack-layer--app">App C</div>
+            <div class="stack-layer stack-layer--bins">Bins/Libs</div>
+          </div>
+        </div>
+        <div class="stack-annotation stack-annotation--docker">&#8595; Kein Guest OS &mdash; Prozesse teilen den Host-Kernel</div>
+        <div class="stack-layer stack-layer--docker-engine">Docker Engine</div>
+        <div class="stack-layer stack-layer--host-os stack-layer--shared">Host-Betriebssystem (geteilter Kernel)</div>
+        <div class="stack-layer stack-layer--hardware">Hardware</div>
+      </div>
+
+      <div class="compare-stats">
+        <div class="stat"><span class="stat-label">Startup</span><span class="stat-value--good">Sekunden</span></div>
+        <div class="stat"><span class="stat-label">Gr&ouml;&szlig;e</span><span class="stat-value--good">MBs</span></div>
+        <div class="stat"><span class="stat-label">Isolation</span><span class="stat-value--good">Prozess-Level</span></div>
+        <div class="stat"><span class="stat-label">Kernel</span><span class="stat-value--good">Geteilt</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="info-box info-box--highlight">
+    <div class="info-box-icon" style="font-size:1.8rem">&#x1f4a1;</div>
+    <div class="info-box-text" style="font-size:.95rem">
+      <strong style="color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.4rem">Der entscheidende Unterschied</strong>
+      VMs virtualisieren die <strong>Hardware</strong> und brauchen jeweils ein eigenes Betriebssystem.
+      Container virtualisieren nur das <strong>Betriebssystem</strong> und teilen sich den Kernel des Hosts.<br>
+      Deshalb: <strong>kein Boot-Vorgang, minimaler Overhead, Sekunden statt Minuten.</strong>
+    </div>
+  </div>
+
+  <div class="info-box" style="margin-top:.6rem">
+    <div class="info-box-icon" style="font-size:1.8rem">&#9888;</div>
+    <div class="info-box-text" style="font-size:.95rem">
+      <strong style="color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.4rem">Docker auf Windows / macOS</strong>
+      Linux-Container ben&ouml;tigen einen Linux-Kernel. Da Windows und macOS keinen bereitstellen,
+      betreibt Docker Desktop eine <strong>minimale Linux-VM</strong>
+      (WSL2 auf Windows, Apple Virtualization Framework auf macOS).
+      Die Container laufen innerhalb dieser VM und teilen sich deren Kernel.
+
+      <div class="windows-hybrid-stack" style="max-width:22rem;margin:.8rem auto 0">
+        <div class="wh-layer wh-layer--windows">Host-OS (Windows / macOS)</div>
+        <div class="wh-layer wh-layer--wsl">Minimale Linux-VM <span class="wh-tag">(WSL2 / Apple VF)</span></div>
+        <div class="wh-layer wh-layer--kernel">Linux-Kernel</div>
+        <div class="wh-containers">
+          <div class="wh-container">Container A</div>
+          <div class="wh-container">Container B</div>
+          <div class="wh-container">Container C</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ DOCKER ÖKOSYSTEM ════════════ -->
+  <details>
+  <summary><span>Docker &Ouml;kosystem</span></summary>
+  <div class="section-content">
+
+  <div class="engine-diagram">
+    <div class="engine-section">
+      <div class="engine-badge" style="background:var(--accent-registry-dim);color:var(--accent-registry);border-color:rgba(236,72,153,.3)">&Ouml;kosystem</div>
+
+      <div class="engine-component">
+        <div class="engine-icon">&#x2328;</div>
+        <div class="engine-info">
+          <div class="engine-name">Docker CLI</div>
+          <div class="engine-desc">
+            Das <strong>Kommandozeilen-Tool</strong>. Alle Interaktion mit Docker l&auml;uft hier&uuml;ber:
+            <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker build</code>,
+            <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker run</code>,
+            <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker push</code> etc.
+          </div>
+        </div>
+      </div>
+
+      <div class="engine-component">
+        <div class="engine-icon">&#x1f3ea;</div>
+        <div class="engine-info">
+          <div class="engine-name">Docker Hub (Registry)</div>
+          <div class="engine-desc">
+            <strong>Oeffentliches Image-Repository.</strong> Offizielle Images (postgres, nginx, node) und Community-Images.
+            Private Registries moeglich (ACR, ECR, GHCR).
+          </div>
+        </div>
+      </div>
+
+      <div class="engine-component">
+        <div class="engine-icon">&#x1f3b5;</div>
+        <div class="engine-info">
+          <div class="engine-name">Docker Compose</div>
+          <div class="engine-desc">
+            <strong>Multi-Container Orchestrierung.</strong> Deklarative YAML-Datei statt langer
+            <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker run</code>-Befehle.
+            Netzwerk, Volumes, Dependencies &mdash; alles an einem Ort.
+          </div>
+        </div>
+      </div>
+
+      <div class="engine-component">
+        <div class="engine-icon">&#x1f433;</div>
+        <div class="engine-info">
+          <div class="engine-name">Docker Desktop</div>
+          <div class="engine-desc">
+            GUI + VM-Management fuer <strong>Windows &amp; macOS</strong>. Auf Windows laeuft Docker in einer WSL2-VM &mdash;
+            Linux-Container auf einem Linux-Kernel innerhalb von Windows.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ CONTAINER LIFECYCLE ════════════ -->
+  <details>
+  <summary><span>Container Lifecycle</span></summary>
+  <div class="section-content">
+
+  <div class="lifecycle">
+    <div class="lc-state lc-state--created">
+      <div class="lc-box">Created</div>
+      <div class="lc-cmd">docker create</div>
+    </div>
+    <div class="lc-arrow">
+      <div class="lbl">start</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="lc-state lc-state--running">
+      <div class="lc-box">Running</div>
+      <div class="lc-cmd">docker start</div>
+    </div>
+    <div class="lc-arrow">
+      <div class="lbl">pause</div>
+      <div class="arr">&#x21c4;</div>
+      <div class="lbl">unpause</div>
+    </div>
+    <div class="lc-state lc-state--paused">
+      <div class="lc-box">Paused</div>
+      <div class="lc-cmd">docker pause</div>
+    </div>
+  </div>
+
+  <div class="lifecycle" style="margin-top:-.5rem">
+    <div class="lc-state lc-state--running">
+      <div class="lc-box">Running</div>
+      <div class="lc-cmd">&nbsp;</div>
+    </div>
+    <div class="lc-arrow">
+      <div class="lbl">stop / kill</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="lc-state lc-state--stopped">
+      <div class="lc-box">Stopped</div>
+      <div class="lc-cmd">docker stop</div>
+    </div>
+    <div class="lc-arrow">
+      <div class="lbl">rm</div>
+      <div class="arr">&rarr;</div>
+    </div>
+    <div class="lc-state lc-state--removed">
+      <div class="lc-box">Removed</div>
+      <div class="lc-cmd">docker rm</div>
+    </div>
+  </div>
+
+  <div class="info-box" style="margin-top:1rem">
+    <div class="info-box-icon">&#x26a0;</div>
+    <div class="info-box-text">
+      <code>docker run</code> = <code>docker create</code> + <code>docker start</code> in einem Schritt.
+      Ein gestoppter Container <strong>existiert noch</strong> (mit seinem Writable Layer). Erst <code>docker rm</code> loescht ihn.
+      <code>docker run --rm</code> raeumt automatisch auf.
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ COMMANDS ════════════ -->
+  <details>
+  <summary><span>Wichtige Befehle</span></summary>
+  <div class="section-content">
+
+  <div class="cmd-grid">
+    <div class="cmd-group">
+      <div class="cmd-group-title">Images</div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker build -t name .</div>
+        <div class="cmd-desc">Image aus Dockerfile bauen</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker images</div>
+        <div class="cmd-desc">Lokale Images auflisten</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker pull image:tag</div>
+        <div class="cmd-desc">Image von Registry holen</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker rmi image</div>
+        <div class="cmd-desc">Image loeschen</div>
+      </div>
+    </div>
+
+    <div class="cmd-group">
+      <div class="cmd-group-title">Container</div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker run -d -p 80:8080 img</div>
+        <div class="cmd-desc">Container starten (detached, Port)</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker ps</div>
+        <div class="cmd-desc">Laufende Container</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker logs -f name</div>
+        <div class="cmd-desc">Logs streamen</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker exec -it name bash</div>
+        <div class="cmd-desc">Shell im Container oeffnen</div>
+      </div>
+    </div>
+
+    <div class="cmd-group">
+      <div class="cmd-group-title">Aufraeumen</div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker stop name</div>
+        <div class="cmd-desc">Container stoppen (SIGTERM)</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker rm name</div>
+        <div class="cmd-desc">Container entfernen</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker system prune</div>
+        <div class="cmd-desc">Ungenutzte Ressourcen loeschen</div>
+      </div>
+      <div class="cmd-entry">
+        <div class="cmd-code">docker volume prune</div>
+        <div class="cmd-desc">Verwaiste Volumes loeschen</div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ WINDOWS NOTE ════════════ -->
+  <details>
+  <summary><span>Docker auf Windows</span></summary>
+  <div class="section-content">
+
+  <div class="info-box">
+    <div class="info-box-icon">&#x1f5a5;</div>
+    <div class="info-box-text">
+      Container sind <strong>fast immer Linux</strong> (~99%). Auf Windows laufen sie in einer transparenten <strong>WSL2-VM</strong> &mdash;
+      Docker Desktop regelt das automatisch. Windows-Container braucht man nur fuer Legacy .NET Framework (4.x) oder
+      Windows-spezifische APIs (COM, Registry). Modernes .NET (wie dieses Projekt) laeuft in Linux-Containern.
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+</div>
+
+<script>
+function toggleAll(open) {
+  document.querySelectorAll('details').forEach(d => d.open = open);
+}
+</script>
+</body>
+</html>
