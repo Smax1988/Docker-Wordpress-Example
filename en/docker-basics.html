@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Docker Grundlagen — Gwent</title>
+<title>Docker Basics — WordPress in Docker</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Fira+Code:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -676,28 +676,28 @@
 <div class="page">
 
   <header>
-    <h1>Docker Grundlagen</h1>
-    <p class="subtitle">Container-Virtualisierung &mdash; Konzepte, Architektur, Praxis</p>
+    <h1>Docker Basics</h1>
+    <p class="subtitle">Container virtualisation &mdash; concepts, architecture, practice</p>
   </header>
 
   <!-- ════════════ INTRO ════════════ -->
   <p class="intro">
-    Docker ist eine Plattform, die Anwendungen in <strong>Containern</strong> isoliert &mdash;
-    leichtgewichtige, portable Prozesse, die alles mitbringen, was die Anwendung braucht.
-    Kein &bdquo;bei mir funktioniert&rsquo;s&ldquo; mehr.
-    Docker l&ouml;st das <strong>Dependency-Problem</strong> (gleiche Runtime, gleiche Libraries) &mdash;
-    nicht das Plattform-Problem. Der Container teilt sich den Kernel des Hosts, er emuliert kein anderes Betriebssystem.
+    Docker is a platform that isolates applications in <strong>containers</strong> &mdash;
+    lightweight, portable processes that bring along everything the application needs.
+    No more &bdquo;works on my machine&ldquo;.
+    Docker solves the <strong>dependency problem</strong> (same runtime, same libraries) &mdash;
+    not the platform problem. A container shares the host's kernel; it does not emulate a different operating system.
   </p>
 
   <!-- ════════════ EXPAND/COLLAPSE ════════════ -->
   <div class="expand-controls">
-    <button class="expand-btn" onclick="toggleAll(true)">Alle aufklappen</button>
-    <button class="expand-btn" onclick="toggleAll(false)">Alle zuklappen</button>
+    <button class="expand-btn" onclick="toggleAll(true)">Expand all</button>
+    <button class="expand-btn" onclick="toggleAll(false)">Collapse all</button>
   </div>
 
   <!-- ════════════ 3 CORE CONCEPTS ════════════ -->
   <details open>
-  <summary><span>Drei Kernbegriffe</span></summary>
+  <summary><span>Three core concepts</span></summary>
   <div class="section-content">
 
   <div class="concepts">
@@ -705,33 +705,33 @@
     <div class="concept concept--dockerfile">
       <div class="concept-badge">Dockerfile</div>
       <div class="concept-icon">&#x1f4dc;</div>
-      <div class="concept-title">Bauanleitung</div>
-      <div class="concept-analogy">&#x2248; Bauplan f&uuml;r eine Maschine</div>
+      <div class="concept-title">Build instructions</div>
+      <div class="concept-analogy">&#x2248; Blueprint for a machine</div>
       <div class="concept-desc">
-        Ein <strong>Build-Script</strong> &mdash; Sequenz von Dateisystem-Operationen, die Layer f&uuml;r Layer ein Image erzeugen.
-        Definiert Base-Image, Abh&auml;ngigkeiten, Quellcode-Kopie und Start-Befehl.
+        A <strong>build script</strong> &mdash; a sequence of file system operations that produce an image layer by layer.
+        Defines the base image, dependencies, the source code copy and the start command.
       </div>
     </div>
 
     <div class="concept concept--image">
       <div class="concept-badge">Image</div>
       <div class="concept-icon">&#x1f4e6;</div>
-      <div class="concept-title">Fertiges Paket</div>
-      <div class="concept-analogy">&#x2248; Fertige Maschine als Vorlage</div>
+      <div class="concept-title">Finished package</div>
+      <div class="concept-analogy">&#x2248; Finished machine as a template</div>
       <div class="concept-desc">
-        <strong>Read-only</strong> Dateisystem aus gestapelten Layers + Metadaten (Entrypoint, Env-Vars, Ports).
-        Unver&auml;nderlich, versionierbar, teilbar &uuml;ber Registries.
+        <strong>Read-only</strong> file system made of stacked layers + metadata (entrypoint, env vars, ports).
+        Immutable, versionable, shareable via registries.
       </div>
     </div>
 
     <div class="concept concept--container">
       <div class="concept-badge">Container</div>
       <div class="concept-icon">&#x1f4e4;</div>
-      <div class="concept-title">Laufende Instanz</div>
-      <div class="concept-analogy">&#x2248; Laufende Kopie &mdash; beliebig viele</div>
+      <div class="concept-title">Running instance</div>
+      <div class="concept-analogy">&#x2248; A running copy &mdash; as many as you like</div>
       <div class="concept-desc">
-        <strong>Isolierter Prozess</strong> auf dem Host-Kernel. Eigenes Dateisystem (Image-Layers + beschreibbarer Top-Layer),
-        eigener Netzwerk-Namespace, eigene PID-Hierarchie. Kein eigener Kernel.
+        <strong>Isolated process</strong> on the host kernel. Its own file system (image layers + writable top layer),
+        its own network namespace, its own PID hierarchy. No kernel of its own.
       </div>
     </div>
 
@@ -770,14 +770,14 @@
 
   <!-- ════════════ VM vs CONTAINER ════════════ -->
   <details>
-  <summary><span>VM vs Container</span></summary>
+  <summary><span>VM vs container</span></summary>
   <div class="section-content">
 
   <div class="compare">
 
     <div class="compare-box compare--vm">
-      <div class="compare-badge">Virtuelle Maschine</div>
-      <div class="compare-title">Schwere Isolation</div>
+      <div class="compare-badge">Virtual machine</div>
+      <div class="compare-title">Heavy isolation</div>
 
       <div class="stack">
         <div class="vm-silos">
@@ -800,17 +800,17 @@
             <div class="stack-layer stack-layer--guest-os">Guest OS</div>
           </div>
         </div>
-        <div class="stack-annotation stack-annotation--vm">&#8593; Jede VM = eigenes OS + eigener Kernel</div>
-        <div class="stack-layer stack-layer--hypervisor">Hypervisor (z.B. Hyper-V, VMware)</div>
-        <div class="stack-layer stack-layer--host-os">Host-Betriebssystem</div>
+        <div class="stack-annotation stack-annotation--vm">&#8593; Every VM = its own OS + its own kernel</div>
+        <div class="stack-layer stack-layer--hypervisor">Hypervisor (e.g. Hyper-V, VMware)</div>
+        <div class="stack-layer stack-layer--host-os">Host operating system</div>
         <div class="stack-layer stack-layer--hardware">Hardware</div>
       </div>
 
       <div class="compare-stats">
-        <div class="stat"><span class="stat-label">Startup</span><span class="stat-value--bad">Minuten</span></div>
-        <div class="stat"><span class="stat-label">Gr&ouml;&szlig;e</span><span class="stat-value--bad">GBs</span></div>
-        <div class="stat"><span class="stat-label">Isolation</span><span class="stat-value--good">Komplett</span></div>
-        <div class="stat"><span class="stat-label">Kernel</span><span class="stat-value--bad">Eigener</span></div>
+        <div class="stat"><span class="stat-label">Startup</span><span class="stat-value--bad">Minutes</span></div>
+        <div class="stat"><span class="stat-label">Size</span><span class="stat-value--bad">GBs</span></div>
+        <div class="stat"><span class="stat-label">Isolation</span><span class="stat-value--good">Complete</span></div>
+        <div class="stat"><span class="stat-label">Kernel</span><span class="stat-value--bad">Its own</span></div>
       </div>
     </div>
 
@@ -818,7 +818,7 @@
 
     <div class="compare-box compare--docker">
       <div class="compare-badge">Container</div>
-      <div class="compare-title">Leichte Isolation</div>
+      <div class="compare-title">Light isolation</div>
 
       <div class="stack">
         <div class="container-procs">
@@ -835,17 +835,17 @@
             <div class="stack-layer stack-layer--bins">Bins/Libs</div>
           </div>
         </div>
-        <div class="stack-annotation stack-annotation--docker">&#8595; Kein Guest OS &mdash; Prozesse teilen den Host-Kernel</div>
+        <div class="stack-annotation stack-annotation--docker">&#8595; No guest OS &mdash; the processes share the host kernel</div>
         <div class="stack-layer stack-layer--docker-engine">Docker Engine</div>
-        <div class="stack-layer stack-layer--host-os stack-layer--shared">Host-Betriebssystem (geteilter Kernel)</div>
+        <div class="stack-layer stack-layer--host-os stack-layer--shared">Host operating system (shared kernel)</div>
         <div class="stack-layer stack-layer--hardware">Hardware</div>
       </div>
 
       <div class="compare-stats">
-        <div class="stat"><span class="stat-label">Startup</span><span class="stat-value--good">Sekunden</span></div>
-        <div class="stat"><span class="stat-label">Gr&ouml;&szlig;e</span><span class="stat-value--good">MBs</span></div>
-        <div class="stat"><span class="stat-label">Isolation</span><span class="stat-value--good">Prozess-Level</span></div>
-        <div class="stat"><span class="stat-label">Kernel</span><span class="stat-value--good">Geteilt</span></div>
+        <div class="stat"><span class="stat-label">Startup</span><span class="stat-value--good">Seconds</span></div>
+        <div class="stat"><span class="stat-label">Size</span><span class="stat-value--good">MBs</span></div>
+        <div class="stat"><span class="stat-label">Isolation</span><span class="stat-value--good">Process level</span></div>
+        <div class="stat"><span class="stat-label">Kernel</span><span class="stat-value--good">Shared</span></div>
       </div>
     </div>
 
@@ -854,26 +854,26 @@
   <div class="info-box info-box--highlight">
     <div class="info-box-icon" style="font-size:1.8rem">&#x1f4a1;</div>
     <div class="info-box-text" style="font-size:.95rem">
-      <strong style="color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.4rem">Der entscheidende Unterschied</strong>
-      VMs virtualisieren die <strong>Hardware</strong> und brauchen jeweils ein eigenes Betriebssystem.
-      Container virtualisieren nur das <strong>Betriebssystem</strong> und teilen sich den Kernel des Hosts.<br>
-      Deshalb: <strong>kein Boot-Vorgang, minimaler Overhead, Sekunden statt Minuten.</strong>
+      <strong style="color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.4rem">The decisive difference</strong>
+      VMs virtualise the <strong>hardware</strong> and each need their own operating system.
+      Containers virtualise only the <strong>operating system</strong> and share the host's kernel.<br>
+      Which is why: <strong>no boot process, minimal overhead, seconds instead of minutes.</strong>
     </div>
   </div>
 
   <div class="info-box" style="margin-top:.6rem">
     <div class="info-box-icon" style="font-size:1.8rem">&#9888;</div>
     <div class="info-box-text" style="font-size:.95rem">
-      <strong style="color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.4rem">Docker auf Windows / macOS</strong>
-      Linux-Container ben&ouml;tigen einen Linux-Kernel. Da Windows und macOS keinen bereitstellen,
-      betreibt Docker Desktop eine <strong>minimale Linux-VM</strong>
-      (WSL2 auf Windows, Apple Virtualization Framework auf macOS).
-      Die Container laufen innerhalb dieser VM und teilen sich deren Kernel.
+      <strong style="color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.4rem">Docker on Windows / macOS</strong>
+      Linux containers need a Linux kernel. Since Windows and macOS do not provide one,
+      Docker Desktop runs a <strong>minimal Linux VM</strong>
+      (WSL2 on Windows, the Apple Virtualization Framework on macOS).
+      The containers run inside that VM and share its kernel.
 
       <div class="windows-hybrid-stack" style="max-width:22rem;margin:.8rem auto 0">
-        <div class="wh-layer wh-layer--windows">Host-OS (Windows / macOS)</div>
-        <div class="wh-layer wh-layer--wsl">Minimale Linux-VM <span class="wh-tag">(WSL2 / Apple VF)</span></div>
-        <div class="wh-layer wh-layer--kernel">Linux-Kernel</div>
+        <div class="wh-layer wh-layer--windows">Host OS (Windows / macOS)</div>
+        <div class="wh-layer wh-layer--wsl">Minimal Linux VM <span class="wh-tag">(WSL2 / Apple VF)</span></div>
+        <div class="wh-layer wh-layer--kernel">Linux kernel</div>
         <div class="wh-containers">
           <div class="wh-container">Container A</div>
           <div class="wh-container">Container B</div>
@@ -886,21 +886,21 @@
   </div><!-- /section-content -->
   </details>
 
-  <!-- ════════════ DOCKER ÖKOSYSTEM ════════════ -->
+  <!-- ════════════ DOCKER ECOSYSTEM ════════════ -->
   <details>
-  <summary><span>Docker &Ouml;kosystem</span></summary>
+  <summary><span>Docker ecosystem</span></summary>
   <div class="section-content">
 
   <div class="engine-diagram">
     <div class="engine-section">
-      <div class="engine-badge" style="background:var(--accent-registry-dim);color:var(--accent-registry);border-color:rgba(236,72,153,.3)">&Ouml;kosystem</div>
+      <div class="engine-badge" style="background:var(--accent-registry-dim);color:var(--accent-registry);border-color:rgba(236,72,153,.3)">Ecosystem</div>
 
       <div class="engine-component">
         <div class="engine-icon">&#x2328;</div>
         <div class="engine-info">
           <div class="engine-name">Docker CLI</div>
           <div class="engine-desc">
-            Das <strong>Kommandozeilen-Tool</strong>. Alle Interaktion mit Docker l&auml;uft hier&uuml;ber:
+            The <strong>command line tool</strong>. All interaction with Docker goes through it:
             <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker build</code>,
             <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker run</code>,
             <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker push</code> etc.
@@ -911,10 +911,10 @@
       <div class="engine-component">
         <div class="engine-icon">&#x1f3ea;</div>
         <div class="engine-info">
-          <div class="engine-name">Docker Hub (Registry)</div>
+          <div class="engine-name">Docker Hub (registry)</div>
           <div class="engine-desc">
-            <strong>Oeffentliches Image-Repository.</strong> Offizielle Images (postgres, nginx, node) und Community-Images.
-            Private Registries moeglich (ACR, ECR, GHCR).
+            <strong>Public image repository.</strong> Official images (postgres, nginx, node) and community images.
+            Private registries are possible (ACR, ECR, GHCR).
           </div>
         </div>
       </div>
@@ -924,9 +924,9 @@
         <div class="engine-info">
           <div class="engine-name">Docker Compose</div>
           <div class="engine-desc">
-            <strong>Multi-Container Orchestrierung.</strong> Deklarative YAML-Datei statt langer
-            <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker run</code>-Befehle.
-            Netzwerk, Volumes, Dependencies &mdash; alles an einem Ort.
+            <strong>Multi-container orchestration.</strong> A declarative YAML file instead of long
+            <code style="font-family:'Fira Code',monospace;font-size:.72rem;color:var(--accent-docker);background:rgba(36,150,237,.08);padding:.05rem .3rem;border-radius:2px">docker run</code> commands.
+            Network, volumes, dependencies &mdash; all in one place.
           </div>
         </div>
       </div>
@@ -936,8 +936,8 @@
         <div class="engine-info">
           <div class="engine-name">Docker Desktop</div>
           <div class="engine-desc">
-            GUI + VM-Management fuer <strong>Windows &amp; macOS</strong>. Auf Windows laeuft Docker in einer WSL2-VM &mdash;
-            Linux-Container auf einem Linux-Kernel innerhalb von Windows.
+            GUI + VM management for <strong>Windows &amp; macOS</strong>. On Windows, Docker runs inside a WSL2 VM &mdash;
+            Linux containers on a Linux kernel inside Windows.
           </div>
         </div>
       </div>
@@ -949,7 +949,7 @@
 
   <!-- ════════════ CONTAINER LIFECYCLE ════════════ -->
   <details>
-  <summary><span>Container Lifecycle</span></summary>
+  <summary><span>Container lifecycle</span></summary>
   <div class="section-content">
 
   <div class="lifecycle">
@@ -1002,9 +1002,9 @@
   <div class="info-box" style="margin-top:1rem">
     <div class="info-box-icon">&#x26a0;</div>
     <div class="info-box-text">
-      <code>docker run</code> = <code>docker create</code> + <code>docker start</code> in einem Schritt.
-      Ein gestoppter Container <strong>existiert noch</strong> (mit seinem Writable Layer). Erst <code>docker rm</code> loescht ihn.
-      <code>docker run --rm</code> raeumt automatisch auf.
+      <code>docker run</code> = <code>docker create</code> + <code>docker start</code> in a single step.
+      A stopped container <strong>still exists</strong> (along with its writable layer). Only <code>docker rm</code> deletes it.
+      <code>docker run --rm</code> cleans up automatically.
     </div>
   </div>
 
@@ -1013,7 +1013,7 @@
 
   <!-- ════════════ COMMANDS ════════════ -->
   <details>
-  <summary><span>Wichtige Befehle</span></summary>
+  <summary><span>Important commands</span></summary>
   <div class="section-content">
 
   <div class="cmd-grid">
@@ -1021,59 +1021,59 @@
       <div class="cmd-group-title">Images</div>
       <div class="cmd-entry">
         <div class="cmd-code">docker build -t name .</div>
-        <div class="cmd-desc">Image aus Dockerfile bauen</div>
+        <div class="cmd-desc">Build an image from a Dockerfile</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker images</div>
-        <div class="cmd-desc">Lokale Images auflisten</div>
+        <div class="cmd-desc">List local images</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker pull image:tag</div>
-        <div class="cmd-desc">Image von Registry holen</div>
+        <div class="cmd-desc">Fetch an image from a registry</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker rmi image</div>
-        <div class="cmd-desc">Image loeschen</div>
+        <div class="cmd-desc">Delete an image</div>
       </div>
     </div>
 
     <div class="cmd-group">
-      <div class="cmd-group-title">Container</div>
+      <div class="cmd-group-title">Containers</div>
       <div class="cmd-entry">
         <div class="cmd-code">docker run -d -p 80:8080 img</div>
-        <div class="cmd-desc">Container starten (detached, Port)</div>
+        <div class="cmd-desc">Start a container (detached, port)</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker ps</div>
-        <div class="cmd-desc">Laufende Container</div>
+        <div class="cmd-desc">Running containers</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker logs -f name</div>
-        <div class="cmd-desc">Logs streamen</div>
+        <div class="cmd-desc">Stream logs</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker exec -it name bash</div>
-        <div class="cmd-desc">Shell im Container oeffnen</div>
+        <div class="cmd-desc">Open a shell in the container</div>
       </div>
     </div>
 
     <div class="cmd-group">
-      <div class="cmd-group-title">Aufraeumen</div>
+      <div class="cmd-group-title">Cleaning up</div>
       <div class="cmd-entry">
         <div class="cmd-code">docker stop name</div>
-        <div class="cmd-desc">Container stoppen (SIGTERM)</div>
+        <div class="cmd-desc">Stop a container (SIGTERM)</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker rm name</div>
-        <div class="cmd-desc">Container entfernen</div>
+        <div class="cmd-desc">Remove a container</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker system prune</div>
-        <div class="cmd-desc">Ungenutzte Ressourcen loeschen</div>
+        <div class="cmd-desc">Delete unused resources</div>
       </div>
       <div class="cmd-entry">
         <div class="cmd-code">docker volume prune</div>
-        <div class="cmd-desc">Verwaiste Volumes loeschen</div>
+        <div class="cmd-desc">Delete orphaned volumes</div>
       </div>
     </div>
   </div>
@@ -1083,15 +1083,15 @@
 
   <!-- ════════════ WINDOWS NOTE ════════════ -->
   <details>
-  <summary><span>Docker auf Windows</span></summary>
+  <summary><span>Docker on Windows</span></summary>
   <div class="section-content">
 
   <div class="info-box">
     <div class="info-box-icon">&#x1f5a5;</div>
     <div class="info-box-text">
-      Container sind <strong>fast immer Linux</strong> (~99%). Auf Windows laufen sie in einer transparenten <strong>WSL2-VM</strong> &mdash;
-      Docker Desktop regelt das automatisch. Windows-Container braucht man nur fuer Legacy .NET Framework (4.x) oder
-      Windows-spezifische APIs (COM, Registry). Modernes .NET (wie dieses Projekt) laeuft in Linux-Containern.
+      Containers are <strong>almost always Linux</strong> (~99%). On Windows they run inside a transparent <strong>WSL2 VM</strong> &mdash;
+      Docker Desktop handles that automatically. You only need Windows containers for legacy .NET Framework (4.x) or
+      Windows-specific APIs (COM, registry). WordPress (like this project) runs in Linux containers.
     </div>
   </div>
 

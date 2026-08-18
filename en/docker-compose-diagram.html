@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker Compose Architecture — WordPress + MySQL + phpMyAdmin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Fira+Code:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+  :root{
+    --gold:#c9a84c;
+    --gold-dim:#8a6d2b;
+    --gold-bright:#e8d48b;
+    --bg-deep:#0a0c10;
+    --bg-card:#12151c;
+    --bg-stage:#0e1118;
+    --border:#1e2330;
+    --accent-mysql:#00758f;
+    --accent-mysql-dim:#003d4d;
+    --accent-wp:#21759b;
+    --accent-wp-dim:#0e3347;
+    --accent-pma:#f59e0b;
+    --accent-pma-dim:#5c3d0a;
+    --accent-net:#10b981;
+    --accent-net-dim:#0a4a33;
+    --text:#c8ccd4;
+    --text-dim:#6b7280;
+    --red:#ef4444;
+  }
+
+  html{font-size:15px}
+
+  body{
+    background:var(--bg-deep);
+    color:var(--text);
+    font-family:'Crimson Pro',Georgia,serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    background-repeat:repeat;
+  }
+
+  .page{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:3rem 2rem 5rem}
+
+  header{text-align:center;margin-bottom:3rem}
+  header h1{
+    font-family:'Cinzel',serif;font-weight:900;font-size:2.4rem;
+    color:var(--gold);letter-spacing:.12em;text-transform:uppercase;
+    text-shadow:0 0 30px rgba(201,168,76,.25);
+    margin-bottom:.4rem;
+  }
+  header .subtitle{
+    font-family:'Fira Code',monospace;font-size:.78rem;
+    color:var(--text-dim);letter-spacing:.06em;
+  }
+
+  .divider{
+    display:flex;align-items:center;gap:1rem;margin:2.5rem 0;
+  }
+  .divider::before,.divider::after{
+    content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  }
+  .divider span{
+    font-family:'Cinzel',serif;font-weight:700;font-size:.85rem;
+    color:var(--gold);letter-spacing:.18em;text-transform:uppercase;
+    white-space:nowrap;
+  }
+
+  /* -- Collapsible sections -- */
+  details{margin-bottom:.5rem}
+  details summary{
+    display:flex;align-items:center;gap:1rem;margin:2.5rem 0 0;
+    cursor:pointer;list-style:none;user-select:none;
+    padding:.4rem 0;border-radius:6px;
+    transition:opacity .2s;
+  }
+  details summary::-webkit-details-marker{display:none}
+  details summary::before,details summary::after{
+    content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+  }
+  details summary span{
+    font-family:'Cinzel',serif;font-weight:700;font-size:.85rem;
+    color:var(--gold);letter-spacing:.18em;text-transform:uppercase;
+    white-space:nowrap;
+    display:flex;align-items:center;gap:.5rem;
+  }
+  details summary span::after{
+    content:'\25BC';font-size:.55rem;color:var(--gold-dim);
+    transition:transform .3s ease;
+    display:inline-block;
+  }
+  details[open] summary span::after{
+    transform:rotate(180deg);
+  }
+  details summary:hover{opacity:.8}
+  details summary:hover span{color:var(--gold-bright)}
+  details .section-content{
+    overflow:visible;
+    animation:sectionOpen .4s ease both;
+  }
+  @keyframes sectionOpen{
+    from{opacity:0;max-height:0;margin-top:0}
+    to{opacity:1;max-height:2000px;margin-top:1.5rem}
+  }
+  .expand-controls{
+    display:flex;justify-content:center;gap:1rem;margin-bottom:1rem;
+  }
+  .expand-btn{
+    font-family:'Fira Code',monospace;font-size:.7rem;
+    color:var(--text-dim);background:var(--bg-card);
+    border:1px solid var(--border);border-radius:4px;
+    padding:.3rem .8rem;cursor:pointer;
+    transition:border-color .2s, color .2s;
+  }
+  .expand-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+
+  /* -- Architecture diagram -- */
+  .arch{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:1.5rem;
+    margin-bottom:2rem;
+  }
+
+  .service{
+    position:relative;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg-stage);
+    padding:1.8rem 1.4rem 1.4rem;
+    transition:border-color .3s;
+  }
+  .service:hover{border-color:var(--gold-dim)}
+
+  .service-badge{
+    position:absolute;top:-13px;left:1.2rem;
+    font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;
+    letter-spacing:.18em;text-transform:uppercase;
+    padding:.25rem .9rem;border-radius:4px;
+  }
+
+  .service--mysql .service-badge{background:var(--accent-mysql-dim);color:var(--accent-mysql);border:1px solid rgba(0,117,143,.3)}
+  .service--wp .service-badge{background:var(--accent-wp-dim);color:var(--accent-wp);border:1px solid rgba(33,117,155,.3)}
+  .service--pma .service-badge{background:var(--accent-pma-dim);color:var(--accent-pma);border:1px solid rgba(245,158,11,.3)}
+
+  .service-icon{
+    font-size:2.2rem;text-align:center;margin:.6rem 0 1rem;
+    line-height:1;
+  }
+  .service--mysql .service-icon{color:var(--accent-mysql)}
+  .service--wp .service-icon{color:var(--accent-wp)}
+  .service--pma .service-icon{color:var(--accent-pma)}
+
+  .service-image{
+    font-family:'Fira Code',monospace;font-size:.75rem;
+    text-align:center;color:var(--text-dim);margin-bottom:1rem;
+  }
+
+  .prop-list{list-style:none;padding:0}
+  .prop-list li{
+    display:flex;gap:.6rem;align-items:flex-start;
+    margin-bottom:.6rem;
+    font-size:.88rem;line-height:1.45;
+  }
+  .prop-key{
+    font-family:'Fira Code',monospace;font-size:.72rem;
+    color:var(--gold-bright);
+    background:rgba(201,168,76,.06);
+    border:1px solid rgba(201,168,76,.12);
+    border-radius:3px;
+    padding:.1rem .4rem;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .prop-val{color:var(--text-dim);font-size:.85rem}
+  .prop-val code{
+    font-family:'Fira Code',monospace;font-size:.75rem;
+    color:var(--text);background:rgba(255,255,255,.05);
+    padding:.05rem .3rem;border-radius:2px;
+  }
+
+  /* -- Port badge -- */
+  .port-badge{
+    display:inline-flex;align-items:center;gap:.3rem;
+    font-family:'Fira Code',monospace;font-size:.68rem;
+    padding:.15rem .5rem;border-radius:3px;margin-top:.5rem;
+  }
+  .service--mysql .port-badge{color:var(--accent-mysql);background:rgba(0,117,143,.08);border:1px solid rgba(0,117,143,.2)}
+  .service--wp .port-badge{color:var(--accent-wp);background:rgba(33,117,155,.08);border:1px solid rgba(33,117,155,.2)}
+  .service--pma .port-badge{color:var(--accent-pma);background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)}
+
+  .port-badge::before{content:'';width:6px;height:6px;border-radius:50%}
+  .service--mysql .port-badge::before{background:var(--accent-mysql)}
+  .service--wp .port-badge::before{background:var(--accent-wp)}
+  .service--pma .port-badge::before{background:var(--accent-pma)}
+
+  /* -- Profile tag -- */
+  .profile-tag{
+    display:inline-flex;align-items:center;gap:.3rem;
+    font-family:'Fira Code',monospace;font-size:.65rem;
+    color:var(--accent-pma);
+    background:rgba(245,158,11,.08);
+    border:1px solid rgba(245,158,11,.2);
+    border-radius:3px;
+    padding:.1rem .45rem;
+    margin-top:.3rem;
+  }
+
+  /* -- Network section -- */
+  .network-box{
+    border:1px dashed var(--accent-net);
+    border-radius:12px;
+    padding:1.5rem;
+    background:rgba(16,185,129,.03);
+    position:relative;
+    margin-top:.5rem;
+  }
+  .network-badge{
+    position:absolute;top:-13px;left:1.2rem;
+    font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;
+    letter-spacing:.18em;text-transform:uppercase;
+    padding:.25rem .9rem;border-radius:4px;
+    background:var(--accent-net-dim);color:var(--accent-net);
+    border:1px solid rgba(16,185,129,.3);
+  }
+  .network-inner{
+    display:flex;align-items:center;justify-content:center;gap:2rem;
+    flex-wrap:wrap;padding:.5rem 0;
+  }
+  .dns-entry{
+    font-family:'Fira Code',monospace;font-size:.8rem;
+    color:var(--accent-net);
+    background:rgba(16,185,129,.06);
+    border:1px solid rgba(16,185,129,.15);
+    border-radius:4px;padding:.4rem .8rem;
+  }
+  .dns-arrow{color:var(--text-dim);font-size:1.2rem}
+
+  /* -- Dependency flow -- */
+  .dep-section{margin-top:2rem}
+  .dep-flow{
+    display:flex;align-items:center;justify-content:center;
+    gap:1rem;flex-wrap:wrap;
+    padding:1rem 0;
+  }
+  .dep-node{
+    font-family:'Fira Code',monospace;font-size:.82rem;
+    padding:.5rem 1.2rem;border-radius:6px;
+    border:1px solid var(--border);
+    background:var(--bg-card);
+  }
+  .dep-node--mysql{color:var(--accent-mysql);border-color:rgba(0,117,143,.3)}
+  .dep-node--wp{color:var(--accent-wp);border-color:rgba(33,117,155,.3)}
+  .dep-node--pma{color:var(--accent-pma);border-color:rgba(245,158,11,.3)}
+
+  .dep-arrow{
+    display:flex;flex-direction:column;align-items:center;gap:.15rem;
+    color:var(--text-dim);
+  }
+  .dep-arrow .arr{font-size:1.4rem;line-height:1}
+  .dep-arrow .lbl{font-family:'Fira Code',monospace;font-size:.6rem;color:var(--text-dim)}
+
+  /* -- Volume section -- */
+  .volume-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1rem;
+    margin-top:1.5rem;
+  }
+  .volume-box{
+    display:flex;align-items:center;gap:1rem;
+    padding:1rem;
+    border:1px solid var(--border);border-radius:8px;
+    background:var(--bg-card);
+  }
+  .volume-icon{font-size:1.5rem}
+  .volume-icon--mysql{color:var(--accent-mysql)}
+  .volume-icon--wp{color:var(--accent-wp)}
+  .volume-info{font-size:.88rem;color:var(--text-dim)}
+  .volume-info code{
+    font-family:'Fira Code',monospace;font-size:.78rem;
+    color:var(--gold-bright);background:rgba(201,168,76,.06);
+    padding:.05rem .3rem;border-radius:2px;
+  }
+  .volume-note{
+    margin-top:1rem;
+    font-size:.85rem;color:var(--text-dim);font-style:italic;
+    text-align:center;
+  }
+  .volume-note code{
+    font-family:'Fira Code',monospace;font-size:.78rem;
+    color:var(--text);background:rgba(255,255,255,.05);
+    padding:.05rem .3rem;border-radius:2px;
+  }
+
+  /* -- Env section -- */
+  .env-section{margin-top:1.5rem}
+  .env-table{
+    width:100%;border-collapse:collapse;margin-top:.8rem;
+  }
+  .env-table th{
+    font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--text-dim);
+    text-align:left;padding:.5rem .8rem;
+    border-bottom:1px solid var(--border);
+  }
+  .env-table td{
+    font-size:.82rem;padding:.5rem .8rem;
+    border-bottom:1px solid rgba(30,35,48,.5);
+    vertical-align:top;
+  }
+  .env-table td:first-child{
+    font-family:'Fira Code',monospace;font-size:.75rem;
+    color:var(--gold-bright);white-space:nowrap;
+  }
+  .env-table td:nth-child(2){color:var(--text-dim)}
+  .env-table td:nth-child(3){
+    font-family:'Fira Code',monospace;font-size:.72rem;color:var(--text-dim);
+  }
+  .env-required{
+    font-family:'Fira Code',monospace;font-size:.6rem;
+    color:var(--red);background:rgba(239,68,68,.08);
+    border:1px solid rgba(239,68,68,.2);
+    border-radius:2px;padding:.05rem .3rem;
+    margin-left:.3rem;
+  }
+
+  /* -- Startup sequence -- */
+  .sequence{margin-top:1rem}
+  .seq-step{
+    display:grid;
+    grid-template-columns:3.2rem 1fr;
+    gap:0 1.2rem;
+    position:relative;
+  }
+  .seq-step:not(:last-child)::after{
+    content:'';position:absolute;
+    left:calc(1.6rem - .5px);top:2.6rem;bottom:-0.4rem;
+    width:1px;border-left:1px dashed var(--border);
+  }
+  .seq-num{
+    width:3.2rem;height:3.2rem;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;
+    font-family:'Fira Code',monospace;font-weight:600;font-size:.82rem;
+    color:var(--bg-deep);background:var(--gold);
+    position:relative;z-index:2;
+  }
+  .seq-body{
+    background:var(--bg-card);border:1px solid var(--border);
+    border-radius:8px;padding:1rem 1.2rem;margin-bottom:1.1rem;
+    transition:border-color .2s;
+  }
+  .seq-body:hover{border-color:var(--gold-dim)}
+  .seq-title{
+    font-family:'Fira Code',monospace;font-size:.8rem;
+    color:var(--gold-bright);margin-bottom:.3rem;
+  }
+  .seq-desc{font-size:.88rem;color:var(--text-dim);line-height:1.5;font-style:italic}
+  .seq-desc strong{color:var(--text);font-style:normal;font-weight:600}
+
+  /* -- Animations -- */
+  @keyframes fadeSlideIn{
+    from{opacity:0;transform:translateY(12px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  .service,.network-box,.dep-section,.volume-box,.env-section,.sequence{
+    animation:fadeSlideIn .5s ease both;
+  }
+  .service--mysql{animation-delay:.1s}
+  .service--wp{animation-delay:.2s}
+  .service--pma{animation-delay:.3s}
+  .network-box{animation-delay:.4s}
+  .dep-section{animation-delay:.5s}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Docker Compose</h1>
+    <p class="subtitle">Architecture &mdash; WordPress + MySQL + phpMyAdmin</p>
+  </header>
+
+  <div class="expand-controls">
+    <button class="expand-btn" onclick="toggleAll(true)">Expand all</button>
+    <button class="expand-btn" onclick="toggleAll(false)">Collapse all</button>
+  </div>
+
+  <!-- ════════════ SERVICES ════════════ -->
+  <details open>
+  <summary><span>Services</span></summary>
+  <div class="section-content">
+
+  <div class="arch">
+
+    <!-- MYSQL -->
+    <div class="service service--mysql">
+      <div class="service-badge">mysql</div>
+      <div class="service-icon">&#x1f5c4;&#xfe0f;</div>
+      <div class="service-image">mysql:8</div>
+      <ul class="prop-list">
+        <li><span class="prop-key">image</span><span class="prop-val">Ready-made image from Docker Hub</span></li>
+        <li><span class="prop-key">restart</span><span class="prop-val"><code>unless-stopped</code></span></li>
+        <li><span class="prop-key">environment</span><span class="prop-val">DB name, user, password</span></li>
+        <li><span class="prop-key">volumes</span><span class="prop-val">Persistent data</span></li>
+        <li><span class="prop-key">healthcheck</span><span class="prop-val"><code>mysqladmin ping</code> every 5s</span></li>
+      </ul>
+      <div class="port-badge">internal only &mdash; no host port</div>
+    </div>
+
+    <!-- WORDPRESS -->
+    <div class="service service--wp">
+      <div class="service-badge">wordpress</div>
+      <div class="service-icon">&#x1f310;</div>
+      <div class="service-image">wordpress:latest</div>
+      <ul class="prop-list">
+        <li><span class="prop-key">image</span><span class="prop-val">Ready-made image from Docker Hub</span></li>
+        <li><span class="prop-key">restart</span><span class="prop-val"><code>unless-stopped</code></span></li>
+        <li><span class="prop-key">environment</span><span class="prop-val">DB connection via env vars</span></li>
+        <li><span class="prop-key">volumes</span><span class="prop-val">Persist the WordPress files</span></li>
+        <li><span class="prop-key">depends_on</span><span class="prop-val">mysql (<code>service_healthy</code>)</span></li>
+      </ul>
+      <div class="port-badge">:8080 &rarr; :80</div>
+    </div>
+
+    <!-- PHPMYADMIN -->
+    <div class="service service--pma">
+      <div class="service-badge">phpmyadmin</div>
+      <div class="service-icon">&#x1f4cb;</div>
+      <div class="service-image">phpmyadmin:latest</div>
+      <ul class="prop-list">
+        <li><span class="prop-key">image</span><span class="prop-val">Ready-made image from Docker Hub</span></li>
+        <li><span class="prop-key">depends_on</span><span class="prop-val">mysql (<code>service_healthy</code>)</span></li>
+      </ul>
+      <div class="port-badge">:8081 &rarr; :80</div>
+      <div><span class="profile-tag">profiles: ["dev"]</span></div>
+    </div>
+
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ NETWORK ════════════ -->
+  <details>
+  <summary><span>Networking</span></summary>
+  <div class="section-content">
+
+  <div class="network-box">
+    <div class="network-badge">wordpress_default (bridge)</div>
+    <p style="font-size:.85rem;color:var(--text-dim);margin-bottom:1rem;text-align:center">
+      Docker Compose automatically creates an internal bridge network.<br>
+      Every service gets its own IP. Docker's <strong style="color:var(--text)">built-in DNS server</strong> resolves service names to container IPs.
+    </p>
+
+    <p style="font-family:'Fira Code',monospace;font-size:.7rem;color:var(--text-dim);text-align:center;margin-bottom:.8rem">
+      wordpress &rarr; DB connection via env var
+    </p>
+    <div class="network-inner">
+      <div class="dns-entry" style="color:var(--accent-wp)">wordpress</div>
+      <div class="dns-arrow" style="font-size:.7rem">&xrarr;<br><span style="font-family:'Fira Code',monospace;font-size:.6rem">WORDPRESS_DB_HOST=mysql</span></div>
+      <div class="dns-entry" style="border-color:rgba(0,117,143,.3);color:var(--accent-mysql)">Docker DNS</div>
+      <div class="dns-arrow" style="font-size:.7rem">&xrarr;</div>
+      <div class="dns-entry" style="border-color:rgba(0,117,143,.3);color:var(--accent-mysql)">172.18.0.2:3306</div>
+    </div>
+
+    <p style="font-family:'Fira Code',monospace;font-size:.7rem;color:var(--text-dim);text-align:center;margin:.8rem 0 .4rem">
+      phpmyadmin &rarr; DB connection via env var
+    </p>
+    <div class="network-inner">
+      <div class="dns-entry" style="color:var(--accent-pma)">phpmyadmin</div>
+      <div class="dns-arrow" style="font-size:.7rem">&xrarr;<br><span style="font-family:'Fira Code',monospace;font-size:.6rem">PMA_HOST=mysql</span></div>
+      <div class="dns-entry" style="border-color:rgba(0,117,143,.3);color:var(--accent-mysql)">Docker DNS</div>
+      <div class="dns-arrow" style="font-size:.7rem">&xrarr;</div>
+      <div class="dns-entry" style="border-color:rgba(0,117,143,.3);color:var(--accent-mysql)">172.18.0.2:3306</div>
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ DEPENDENCIES ════════════ -->
+  <details>
+  <summary><span>Dependencies</span></summary>
+  <div class="section-content">
+
+  <div class="dep-section">
+    <div class="dep-flow">
+      <div class="dep-node dep-node--mysql">mysql</div>
+      <div class="dep-arrow">
+        <div class="lbl">service_healthy</div>
+        <div class="arr">&rarr;</div>
+      </div>
+      <div class="dep-node dep-node--wp">wordpress</div>
+    </div>
+    <div class="dep-flow">
+      <div class="dep-node dep-node--mysql">mysql</div>
+      <div class="dep-arrow">
+        <div class="lbl">service_healthy</div>
+        <div class="arr">&rarr;</div>
+      </div>
+      <div class="dep-node dep-node--pma">phpmyadmin</div>
+    </div>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ VOLUME ════════════ -->
+  <details>
+  <summary><span>Persistence</span></summary>
+  <div class="section-content">
+
+  <div class="volume-grid">
+    <div class="volume-box">
+      <div class="volume-icon volume-icon--wp">&#x1f4be;</div>
+      <div class="volume-info">
+        <code>wordpress_data</code> &rarr; <code>/var/www/html</code><br>
+        WordPress files: themes, plugins, uploads
+      </div>
+    </div>
+    <div class="volume-box">
+      <div class="volume-icon volume-icon--mysql">&#x1f4be;</div>
+      <div class="volume-info">
+        <code>mysql_data</code> &rarr; <code>/var/lib/mysql</code><br>
+        Database files
+      </div>
+    </div>
+  </div>
+  <p class="volume-note">
+    They survive <code>docker compose down</code>. Only <code>down -v</code> deletes them.
+  </p>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ ENVIRONMENT ════════════ -->
+  <details>
+  <summary><span>Environment variables</span></summary>
+  <div class="section-content">
+
+  <div class="env-section">
+    <table class="env-table">
+      <thead>
+        <tr><th>Variable</th><th>Purpose</th><th>Default</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>MYSQL_DATABASE</td>
+          <td>Database name</td>
+          <td><span class="env-required">Required</span></td>
+        </tr>
+        <tr>
+          <td>MYSQL_USER</td>
+          <td>DB user</td>
+          <td><span class="env-required">Required</span></td>
+        </tr>
+        <tr>
+          <td>MYSQL_PASSWORD</td>
+          <td>DB password</td>
+          <td><span class="env-required">Required</span></td>
+        </tr>
+        <tr>
+          <td>MYSQL_ROOT_PASSWORD</td>
+          <td>Root password</td>
+          <td><span class="env-required">Required</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+  <!-- ════════════ STARTUP SEQUENCE ════════════ -->
+  <details>
+  <summary><span>Startup sequence</span></summary>
+  <div class="section-content">
+
+  <div class="sequence">
+
+    <div class="seq-step">
+      <div class="seq-num">1</div>
+      <div class="seq-body">
+        <div class="seq-title">docker compose up</div>
+        <div class="seq-desc">The Compose CLI reads <strong>docker-compose.yml</strong> + <strong>.env</strong> and resolves all <code>${VARIABLES}</code>.</div>
+      </div>
+    </div>
+
+    <div class="seq-step">
+      <div class="seq-num">2</div>
+      <div class="seq-body">
+        <div class="seq-title">Create network + volumes</div>
+        <div class="seq-desc">The bridge network <strong>wordpress_default</strong> and the named volumes <strong>wordpress_data</strong> + <strong>mysql_data</strong> are created (if they do not exist yet).</div>
+      </div>
+    </div>
+
+    <div class="seq-step">
+      <div class="seq-num">3</div>
+      <div class="seq-body">
+        <div class="seq-title">Pull images</div>
+        <div class="seq-desc">Download <strong>wordpress:latest</strong> + <strong>mysql:8</strong> from Docker Hub (if not available locally).</div>
+      </div>
+    </div>
+
+    <div class="seq-step">
+      <div class="seq-num">4</div>
+      <div class="seq-body">
+        <div class="seq-title">Start mysql</div>
+        <div class="seq-desc">The container starts. The <strong>healthcheck</strong> begins probing with <code>mysqladmin ping</code> every 5s.</div>
+      </div>
+    </div>
+
+    <div class="seq-step">
+      <div class="seq-num">5</div>
+      <div class="seq-body">
+        <div class="seq-title">mysql becomes healthy</div>
+        <div class="seq-desc"><code>mysqladmin ping</code> reports success &rarr; the container status switches to <strong>healthy</strong>.</div>
+      </div>
+    </div>
+
+    <div class="seq-step">
+      <div class="seq-num">6</div>
+      <div class="seq-body">
+        <div class="seq-title">Start wordpress + phpmyadmin</div>
+        <div class="seq-desc">Only now (because of <code>condition: service_healthy</code>). <strong>Note:</strong> phpmyadmin only starts with <code>--profile dev</code>.</div>
+      </div>
+    </div>
+
+    <div class="seq-step">
+      <div class="seq-num">7</div>
+      <div class="seq-body">
+        <div class="seq-title">Ready</div>
+        <div class="seq-desc">
+          WordPress: <strong>http://localhost:8080</strong><br>
+          phpMyAdmin (only with <code>--profile dev</code>): <strong>http://localhost:8081</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  </div><!-- /section-content -->
+  </details>
+
+</div><!-- .page -->
+<script>
+function toggleAll(open) {
+  document.querySelectorAll('details').forEach(d => d.open = open);
+}
+</script>
+</body>
+</html>
